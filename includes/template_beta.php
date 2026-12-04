@@ -206,6 +206,11 @@ class Template
 		
 		$this->cache = $mx_cache;
 		$this->user = $mx_user;
+		
+		// setting pointer "vars"
+		$this->vars = &$this->_tpldata['.'][0];
+		// load configuration
+		$this->load_config($root, true);
 	}
 	
 	/**
@@ -223,7 +228,21 @@ class Template
 		// load configuration
 		$this->load_config($root, true);
 	}
-
+	/**
+	 * Constructor. Installs XS mod on first run or updates it and sets the root dir.
+	 */
+	function init($root = '.')
+	{
+		global $mx_cache, $mx_user; 
+		
+		$this->cache = $mx_cache;
+		$this->user = $mx_user;
+		
+		// setting pointer "vars"
+		$this->vars = &$this->_tpldata['.'][0];
+		// load configuration
+		$this->load_config($root, true);
+	}
 	/**
 	 * Load mod configuration
 	 */
@@ -314,7 +333,7 @@ class Template
 				$up[] = 'xs_template_time';
 			}
 			global $db;
-			if(!empty($db))
+			if (!empty($db))
 			{
 				// adding new config values
 				for($i=0; $i<count($add); $i++)
@@ -361,7 +380,13 @@ class Template
 		// Mighty Gorgon - Common TPL - END
 		if(!empty($this->tpl))
 		{
-			$this->load_replacements($this->tpldir . $this->tpl . '/xs.cfg');
+			if($this->tpldef != $cfg_path)
+			{
+				$file = $this->tpldir . $this->tpldef . '/xs.cfg';
+				$this->load_replacements($file);
+			}
+			$file = $this->tpldir . $cfg_path . '/xs.cfg';
+			$this->load_replacements($file);
 		}
 		if($old_root !== $this->root)
 		{
@@ -470,13 +495,34 @@ class Template
 	 * Loads replacements from .cfg file
 	 */
 	function load_replacements($file)
-	{
-		if(@file_exists($file))
+	{	
+		global $mx_root_path, $phpbb_root_path;
+
+		if (!mx_local_file_exists($file) && !mx_local_file_exists($mx_root_path . $file) && !mx_local_file_exists($phpbb_root_path . $file))
+		{
+			// trigger_error cannot be used here, as the output already started
+			//echo 'template->_php_include(): File ' . htmlspecialchars($file) . ' does not exist or is empty';
+			return;
+		}
+		
+		if(@mx_local_file_exists($file))
 		{
 			$replace = array();
 			@include($file);
 			$this->replace = array_merge($this->replace, $replace);
 		}
+		elseif(@mx_local_file_exists($phpbb_root_path . $file))
+		{
+			$replace = array();
+			@include($phpbb_root_path . $file);
+			$this->replace = array_merge($this->replace, $replace);
+		}
+		elseif(@mx_local_file_exists($mx_root_path . $file))
+		{
+			$replace = array();
+			@include($mx_root_path . $file);
+			$this->replace = array_merge($this->replace, $replace);
+		}		
 	}
 
 	/**
@@ -690,8 +736,10 @@ class Template
 			$sub_css_file = '';
 			$sub_img_file = '';
 			$sub_img_path = '';
-			$template_path = 'templates/';
-			$template_name = substr( $this->root, strpos($this->root, $template_path) + strlen($template_path) );
+			//$template_path = 'templates/';
+			$template_path = $this->template_path;
+			//$template_name = substr( $this->root, strpos($this->root, $template_path) + strlen($template_path) );
+			$template_name = substr( $this->root, strpos($this->root, $this->template_path) + strlen($this->template_path) );
 			$real_root = $this->root;
 			if ( $board_config['version'] > '.0.5' )
 			{
@@ -714,7 +762,8 @@ class Template
 					if ( isset($sub_templates[$key]) )
 					{
 						// get the sub-template path
-						$current_template_path = $template_path . $template_name . '/' . $sub_templates[$key]['dir'];
+						//$current_template_path = $template_path . $template_name . '/' . $sub_templates[$key]['dir'];
+						$current_template_path = $this->template_path . $template_name . '/' . $sub_templates[$key]['dir'];
 						$root_template_path = $real_root . '/' . $sub_templates[$key]['dir'];
 
 						// set the filename
@@ -743,7 +792,8 @@ class Template
 					if ( isset($sub_templates[$key]) )
 					{
 						// get the sub-template path
-						$current_template_path = $template_path . $template_name . '/' . $sub_templates[$key]['dir'];
+						//$current_template_path = $template_path . $template_name . '/' . $sub_templates[$key]['dir'];
+						$current_template_path = $this->template_path . $template_name . '/' . $sub_templates[$key]['dir'];
 						$root_template_path = $real_root . '/' . $sub_templates[$key]['dir'];
 						if ( empty($sub_css_file) && isset($sub_templates[$key]['head_stylesheet']) && file_exists($root_template_path . '/' . $sub_templates[$key]['head_stylesheet']) )
 						{
@@ -770,7 +820,8 @@ class Template
 					if ( isset($sub_templates[$key]) )
 					{
 						// get the sub-template path
-						$current_template_path = $template_path . $template_name . '/' . $sub_templates[$key]['dir'];
+						//$current_template_path = $template_path . $template_name . '/' . $sub_templates[$key]['dir'];
+						$current_template_path = $this->template_path . $template_name . '/' . $sub_templates[$key]['dir'];
 						$root_template_path = $real_root . '/' . $sub_templates[$key]['dir'];
 						if ( isset($sub_templates[$key]['imagefile']) && file_exists($root_template_path . '/' . $sub_templates[$key]['imagefile']) )
 						{
@@ -803,7 +854,8 @@ class Template
 			if ( isset($sub_templates[$key]) )
 			{
 				// get the sub-template path
-				$current_template_path = $template_path . $template_name . '/' . $sub_templates[$key]['dir'];
+				//$current_template_path = $template_path . $template_name . '/' . $sub_templates[$key]['dir'];
+				$current_template_path = $this->template_path . $template_name . '/' . $sub_templates[$key]['dir'];
 				$root_template_path = $real_root . '/' . $sub_templates[$key]['dir'];
 				if ( isset($sub_templates[$key]['imagefile']) && file_exists($root_template_path . '/' . $sub_templates[$key]['imagefile']) )
 				{
@@ -830,7 +882,8 @@ class Template
 				$key = $sub_template_key_image;
 
 				// get the sub-template path
-				$current_template_path = $template_path . $template_name . '/' . $sub_templates[$key]['dir'];
+				//$current_template_path = $template_path . $template_name . '/' . $sub_templates[$key]['dir'];
+				$current_template_path = $this->template_path . $template_name . '/' . $sub_templates[$key]['dir'];
 				$root_template_path = $real_root . '/' . $sub_templates[$key]['dir'];
 				if ( isset($sub_templates[$key]['imagefile']) && file_exists($root_template_path . '/' . $sub_templates[$key]['imagefile']) )
 				{
@@ -891,10 +944,18 @@ class Template
 		if (!ini_get('safe_mode') || !strtolower(ini_get('safe_mode')) == 'on') 
 		{
 			$sufix = ''; 
+			
+			$sufix3 = ''; 
+			$sufix2 = ''; 
+			$sufix1 = ''; 
 		}
 		else
 		{
-			$sufix = ''; 
+			$sufix = '';
+			
+			$sufix3 = '.php'; 	 
+			$sufix2 = '.php'; 
+			$sufix1 = '.php';
 		}
 		$str = str_replace($this->cache_search, $this->cache_replace, $file);
 		if(substr($file, 0, $this->tpldir_len) !== $this->tpldir || empty($this->tpl))
@@ -1028,7 +1089,22 @@ class Template
 		foreach($filename_array as $handle => $filename)
 		{		
 		
+			if (empty($filename))
+			{				
+				print("template->set_filenames: Empty filename specified for $handle " . E_USER_ERROR);
+			}
+			
+			/** /
+			$this->filename[$handle] = $filename;
+			$this->filename[$handle] = $this->root . '/' . $filename;
+			/** */
 			$this->set_filename($handle, $filename);
+			/** /
+			if ($this->inherit_root)
+			{
+				$this->files_inherit[$handle] = $this->inherit_root . '/' . $filename;
+			}
+			/** */
 		}
 
 		return true;
@@ -1078,7 +1154,7 @@ class Template
 		}
 		
 		// creating cache filename
-		if($can_cache != '')
+		if(!empty($can_cache))
 		{
 			$this->files_cache2[$handle] = $this->make_filename_cache($this->files[$handle]);
 			if(@file_exists($this->files_cache2[$handle]))
@@ -1150,7 +1226,16 @@ class Template
 		if (!defined('IN_ADMIN'))
 		{
 			$admin_script = ($admin_script) ? $admin_script : $filename;
-		}
+		}		
+
+		//if ( !(PORTAL_BACKEND == 'phpbb3') )
+		//{
+		//	$template = $theme['template_name'];
+		//}
+		//else
+		//{
+		//	$template = $theme['style_name'];
+		//}
 
 		$template = $mx_user->template_name;
 
@@ -1236,6 +1321,23 @@ class Template
 	function pparse($handle)
 	{
 		global $board_config;
+		
+		// Mighty Gorgon - Extra Debug - BEGIN
+		if (defined('DEBUG_EXTRA') && !empty($_REQUEST['explain']))
+		{
+			global $mx_user, $db;
+			if (($mx_user->data['user_level'] == ADMIN) && method_exists($db, 'sql_report'))
+			{
+				return false;
+			}
+		}
+		// Mighty Gorgon - Extra Debug - END
+
+		if (!defined('CSS_JS_PARSED'))
+		{
+			$this->add_css_js();
+		}		
+		
 		// parsing header if there is one
 		if($this->preparse || $this->postparse)
 		{
@@ -1449,6 +1551,13 @@ class Template
 	}
 
 	/**
+	* Assign key variable pairs from an array to a specified block
+	*
+	* @param string $blockname Name of block to assign $vararray to
+	* @param array $vararray A hash of variable name => value pairs
+	* @return true
+	*/
+	/**
 	 * Block-level variable assignment. Adds a new block iteration with the given
 	 * variable assignments. Note that this should only be called once per block
 	 * iteration.
@@ -1478,6 +1587,87 @@ class Template
 			// Add a new iteration to this block with the variable assignments
 			// we were given.
 			$this->_tpldata[$blockname.'.'][] = $vararray;
+		}
+		return true;
+	}
+	
+	function assign_block_vars_php8($blockname, array $vararray)
+	{
+		$this->num_rows_is_set = false;
+		if (strstr($blockname, '.'))
+		{
+			// For nested block, $blockcount > 0, for top-level block, $blockcount == 0
+			$blocks = explode('.', $blockname);
+			$blockcount = count($blocks) - 1;
+			$str = &$this->_tpldata;
+			$block = &$this->tpldata;
+			
+			for ($i = 0; $i < $blockcount; $i++)
+			{
+				$pos = strpos($blocks[$i], '[');
+				$name = ($pos !== false) ? substr($blocks[$i], 0, $pos) : $blocks[$i];
+				$block =is_array($name) ? $block[$name] : $block;
+				$blockcount = (null === $block) ? 0 : count($block) - 1;
+				$index = (!$pos || strpos($blocks[$i], '[]') === $pos) ? $blockcount : (min((int) substr($blocks[$i], $pos + 1, -1), $blockcount));
+				$block = &$block[$index];
+				
+				$str = &$str[$blocks[$i] . '.'];			
+				$str = (@is_array($str) 	&& (@sizeof($str) > 3))  ? $str[@sizeof($str) - 1] : $str; 
+				// $block = &$block[$blocks[$i]]; // Do not traverse the last block as it might be empty
+				$name = $blocks[$i];				
+			}
+			// Assign S_ROW_COUNT and S_ROW_NUM
+			$s_row_count = isset($block[$name]) ? count($block[$name]) : 0;
+			$vararray['S_ROW_COUNT'] = $vararray['S_ROW_NUM'] = $s_row_count;
+
+			// Assign S_FIRST_ROW
+			if (!$s_row_count)
+			{
+				$vararray['S_FIRST_ROW'] = true;
+			}
+
+			// Assign S_BLOCK_NAME
+			$vararray['S_BLOCK_NAME'] = $name;
+
+			// Now the tricky part, we always assign S_LAST_ROW and remove the entry before
+			// This is much more clever than going through the complete template data on display (phew)
+			$vararray['S_LAST_ROW'] = true;
+			if ($s_row_count > 0)
+			{
+				unset($block[$name][($s_row_count - 1)]['S_LAST_ROW']);
+			}
+
+			// Now we add the block that we're actually assigning to.
+			// We're adding a new iteration to this block with the given
+			// variable assignments.
+			$block[$name][] = $vararray;
+			$str[$blocks[$blockcount].'.'][] = $vararray;
+		}
+		else
+		{
+			// Top-level block.
+			$s_row_count = (isset($this->_tpldata[$blockname])) ? sizeof($this->_tpldata[$blockname]) : 0;
+			// T$s_row_count = (isset($this->tpldata[$blockname])) ? sizeof($this->tpldata[$blockname]) : 0;			
+			$vararray['S_ROW_COUNT'] = $s_row_count;
+
+			// Assign S_FIRST_ROW
+			if (!$s_row_count)
+			{
+				$vararray['S_FIRST_ROW'] = true;
+			}
+
+			// We always assign S_LAST_ROW and remove the entry before
+			$vararray['S_LAST_ROW'] = true;
+			if ($s_row_count > 0)
+			{
+				unset($this->_tpldata[$blockname][($s_row_count - 1)]['S_LAST_ROW']);
+			}			
+			
+			// Add a new iteration to this block with the variable assignments
+			// we were given.
+			$this->_tpldata[$blockname.'.'][] = $vararray;
+			//$this->tpldata[$blockname.'.'][] = $vararray;		
+			// Add a new iteration to this block with the variable assignments we were given.			
 		}
 
 		return true;
@@ -1509,6 +1699,7 @@ class Template
 		foreach($vararray as $key => $val)
 		{
 			$this->vars[$key] = $val;
+			//$this->_rootref[$key] = $val;	
 		}
 		return true;
 	}
@@ -1541,7 +1732,55 @@ class Template
 		// something php is capable of doing
 		$ref = &$this->tpldata;
 
-		return true;
+		if (!$this->num_rows_is_set)
+		{
+			/*
+			* We do not set S_NUM_ROWS while adding a row, to reduce the complexity
+			* If we would set it on adding, each subsequent adding would cause
+			* n modifications, resulting in a O(n!) complexity, rather then O(n)
+			*/
+			foreach ($ref as $loop_name => &$loop_data)
+			{
+				if ($loop_name === '.')
+				{
+					continue;
+				}
+
+				$this->set_num_rows($loop_data);
+			}
+			$this->num_rows_is_set = true;
+		}
+
+		return $ref;
+	} 
+	
+	/**
+	* Set S_NUM_ROWS for each row in this template block
+	*
+	* @param array $loop_data
+	*/
+	protected function set_num_rows(&$loop_data)
+	{
+		$s_num_rows = sizeof($loop_data);
+		foreach ($loop_data as &$mod_block)
+		{
+			foreach ($mod_block as $sub_block_name => &$sub_block)
+			{
+				// If the key name is lowercase and the data is an array,
+				// it could be a template loop. So we set the S_NUM_ROWS there
+				// aswell.
+				if ($sub_block_name === strtolower($sub_block_name) && is_array($sub_block))
+				{
+					$this->set_num_rows($sub_block);
+				}
+			}
+
+			// Check whether we are inside a block before setting the variable
+			if (isset($mod_block['S_BLOCK_NAME']))
+			{
+				$mod_block['S_NUM_ROWS'] = $s_num_rows;
+			}
+		}
 	}
 
 	/**
@@ -1584,10 +1823,20 @@ class Template
 		{
 			die("Template->loadfile(): No file specified for handle $handle");
 		}
-
-		$filename = $this->files[$handle];
-
-		$str = implode('', @file($filename));
+		
+		// Don't chmod links as mostly those require 0777 and that cannot be changed
+		if (is_file($this->files[$handle]))
+		{
+			$filename = $this->files[$handle];
+			$str = @implode('', file($filename));
+		}		
+		else if (is_dir($this->files[$handle]) || (is_link($this->files[$handle])))
+		{
+			$filename = $this->files[$handle] . 'index_'.$handle.'.html';
+			//$str = @implode('', file($filename));
+			$str = '';		
+		}
+					
 		if (empty($str))
 		{
 			die("Template->loadfile(): File $filename for handle $handle is empty");
@@ -1643,6 +1892,7 @@ class Template
 	 */
 	function generate_block_data_ref($blockname, $include_last_iterator, $defop = false)
 	{
+		$blockname = !empty($blockname) ? $blockname : 'parent';
 		// Get an array of the blocks involved.
 		$blocks = explode('.', $blockname);
 		$blockcount = sizeof($blocks) - 1;
@@ -1756,13 +2006,13 @@ class Template
 		{
 			//array_push(is_array($this->block_names) ? $this->block_names : array($this->block_names), $tag_args);
 			array_push($this->block_names, $tag_args);
-		}		
+		}
 		elseif (version_compare(PHP_VERSION, '5.6') < 0)
 		{
 			array_push($this->block_names, $tag_args);
-		}			
+		}
 		else
-		{				
+		{
 			//array_push(is_array($this->block_names) ? $this->block_names : array($this->block_names), $tag_args);
 			array_push($this->block_names, $tag_args);
 		}
@@ -1860,7 +2110,69 @@ class Template
 		{
 			$code = @implode('', @file($filename));
 		}
+		
+		/* Our phpBB tags */
+		/* Commented out tokens are handled separately from the main replace /* */
+		$phpbb_tags = array(
+			/*'BEGIN',
+			'BEGINELSE',
+			'END',
+			'IF',
+			'ELSE',
+			'ELSEIF',
+			'ENDIF',
+			'DEFINE',
+			'UNDEFINE',
+			'ENDDEFINE',
+			'INCLUDE',
+			'INCLUDEPHP',
+			'INCLUDEJS',
+			'INCLUDECSS',
+			'PHP',
+			'ENDPHP',*/
+			'EVENT',
+		);
 
+		/** Twig tag masks /**/
+		$twig_tags = array(
+			'autoescape',
+			'endautoescape',
+			'if',
+			'elseif',
+			'else',
+			'endif',
+			'block',
+			'endblock',
+			'use',
+			'extends',
+			'embed',
+			'filter',
+			'endfilter',
+			'flush',
+			'for',
+			'endfor',
+			'macro',
+			'endmacro',
+			'import',
+			'from',
+			'sandbox',
+			'endsandbox',
+			'set',
+			'endset',
+			//'spaceless',
+			//'endspaceless',
+			'verbatim',
+			'endverbatim',
+		);
+		/**/
+		
+		/** Remove any "loose" php ... we want to give admins the ability
+		/** to switch on/off PHP for a given template. Allowing unchecked
+		/** php is a no-no. There is a potential issue here in that non-php
+		/** content may be removed ... however designers should use entities
+		/** if they wish to display < and > ** /
+		$this->remove_php_tags($code);
+		
 		/** Replace some unitialised  page_header() tags **/
 		$code = str_replace('{TEMPLATE_ROOT_PATH}', TEMPLATE_ROOT_PATH, $code);
 		$code = str_replace('{U_PORTAL_ROOT_PATH}', PORTAL_URL, $code);
@@ -1896,6 +2208,7 @@ class Template
 		$includephp_blocks = $matches[1];
 		$code = preg_replace('#<!-- INCLUDEPHP [a-zA-Z0-9\_\-\+\./]+ -->#', '<!-- INCLUDEPHP -->', $code);
 		
+		/** Pull out all block/statement level elements and separate plain text **/
 		preg_match_all('#<!-- INCLUDEJS ([a-zA-Z0-9\_\-\+\./]+) -->#', $code, $matches);
 		$includejs_blocks = $matches[1];
 		$code = preg_replace('#<!-- INCLUDEJS [a-zA-Z0-9\_\-\+\./]+ -->#', '<!-- INCLUDEJS -->', $code);
@@ -1903,6 +2216,37 @@ class Template
 		preg_match_all('#<!-- INCLUDECSS ([a-zA-Z0-9\_\-\+\./]+) -->#', $code, $matches);
 		$includecss_blocks = $matches[1];
 		$code = preg_replace('#<!-- INCLUDECSS [a-zA-Z0-9\_\-\+\./]+ -->#', '<!-- INCLUDECSS -->', $code);
+		
+		/** Pull out all block/statement level elements and separate plain text **/
+		preg_match_all('#<!-- ([^<].*?) (.*?)? ?-->#', $code, $blocks, PREG_SET_ORDER);
+		
+		/** Pull out all block/statement level elements and separate plain text ** /
+		$text_blocks = preg_split('#<!-- [^<].*? (?:.*?)? ?-->#', $code);		
+		/** Fix tokens that may have inline variables (e.g. <!-- DEFINE $TEST = '{FOO}')   **/
+		$code = $this->strip_surrounding_quotes(array(
+			//'INCLUDE',
+			//'INCLUDEPHP',
+			//'INCLUDEJS',
+			//'INCLUDECSS',
+		), $code);
+		
+		/** Fix tokens   **/
+		$code = $this->fix_inline_variable_tokens(array(
+			//'DEFINE \$[a-zA-Z0-9_]+ =',
+			//'INCLUDE',
+			//'INCLUDEPHP',
+			//'INCLUDEJS',
+			//'INCLUDECSS',
+		), $code);
+		
+		/** Fix tokens   **/
+		$code = $this->add_surrounding_quotes(array(
+			//'INCLUDE',
+			'INCLUDEX',
+			//'INCLUDEPHP',
+			//'INCLUDEJS',
+			//'INCLUDECSS',
+		), $code);
 
 		/** Fix our BEGIN statements **/
 		//$code = $this->fix_begin_tokens($code);
@@ -1921,23 +2265,60 @@ class Template
 		
 		// Replace ELSE IF with ELSEIF
 		$code = preg_replace('#<!-- ELSE IF (.+?) -->#', '<!-- ELSEIF $1 -->', $code);
+		
+		/** Fix our DEFINE tokens **/
+		// $code = $this->fix_define_tokens($code);
+		$code = $this->fix_tokens_define($code);
+		
+		/** Replace all of our starting tokens, <!-- TOKEN --> with Twig style, {% TOKEN %}
+		// This also strips outer parenthesis, <!-- IF (blah) --> becomes <!-- IF blah -->  ** /
+		$code = preg_replace('#<!-- (' . implode('|', $phpbb_tags) . ')(?: (.*?) ?)?-->#', '{% $1 $2 %}', $code);
 
+		/**Replace all of our twig masks with Twig code (e.g. <!-- BLOCK .+ --> with {% block $1 %})  ** /
+		$code = $this->replace_tag_twig_masks($code, $twig_tags);
+		//$code = $this->replace_twig_tag_masks($code, $twig_tags);
+		
 		/** Replace all of our language variables, {L_VARNAME}, with Twig style, {{ lang('NAME') }}
 		// Appends any filters after lang() **/
 		//$code = preg_replace('#{L_([a-zA-Z0-9_\.]+)(\|[^}]+?)?}#', '{{ lang(\'$1\')$2 }}', $code);
+		//Do not break: onMenuCatClick('0','menuPortal_');
 		$code = str_replace("{{ ", "{", $code);
+		$code = str_replace("') }}", "}", $code);
 		$code = str_replace(" }}", "}", $code);
-		$code = str_replace("lang", "L_", $code);
-		$code = str_replace("('", "", $code);
-		$code = str_replace("')", "", $code);
+		$code = str_replace("lang('", "L_", $code);
 
+		/** Replace all of our escaped language variables, {LA_VARNAME}, with Twig style, {{ lang('NAME')|escape('js') }}
+		// Appends any filters after lang(), but before escape('js')  **/
+		//$code = preg_replace('#{LA_([a-zA-Z0-9_\.]+)(\|[^}]+?)?}#', '{{ lang(\'$1\')$2|escape(\'js\') }}', $code);
+		
 
-		/** Replace phpBB 2.2 <!-- (END)PHP --> tags **/
+		
+		/** Replace all of our variables, {VARNAME}, with Twig style, {{ VARNAME }}  ** /
+		$code = preg_replace('#{([a-zA-Z0-9_\.]+)(\|[^}]+?)?}#', '{{ $1$2 }}', $code);
+		
+		/**Appends any filters  **/
+		/** Replace .foo with $foo  **/
+		$code = preg_replace('#(\s\(*!?)\.([a-zA-Z_0-9]+)([^a-zA-Z_0-9\.])#', '$1\$$2 ', $code);
+		$code = preg_replace('#(\s\(*!?)\.([a-zA-Z_0-9]+)([^a-zA-Z_0-9\.])#', '$1\$$2 ', $code);
+
+		/**Replace .foo.bar with foo.bar|length ** /
+		$code = preg_replace('#(\s\(*!?)\.([a-zA-Z_0-9\.]+)([^a-zA-Z_0-9\.])#', '$1$2|length$3', $code);		
+	
+
+		/** Replace phpBB 2.2 <!-- (END)PHP --> tags /**/
 		$search = array('<!-- PHP -->', '<!-- ENDPHP -->');
 		$replace = array('<'.'?php ', ' ?'.'>');
 		$code = str_replace($search, $replace, $code);
 
-		// Break it up into lines and put " -->" back.
+		// prepare array for compiled code
+		$compiled = array();
+		$count_bugs = count($this->bugs);
+
+		// array of switches
+		$sw = array();
+		
+		/** Break it up into lines and put " -->" back. **/
+	
 		$code_lines = explode(' -->', $code);
 		$count = count($code_lines);
 		for ($i = 0; $i < ($count - 1); $i++)
@@ -2021,6 +2402,18 @@ class Template
 					elseif($keyword === 'INCLUDE')
 					{
 						$keyword_type = XS_TAG_INCLUDE;
+					}
+					elseif($keyword === 'INCLUDEPHP')
+					{
+						$keyword_type = XS_TAG_INCLUDEPHP;
+					}
+					elseif($keyword === 'INCLUDEJS')
+					{
+						$keyword_type = XS_TAG_INCLUDEJS;
+					}
+					elseif($keyword === 'INCLUDECSS')
+					{
+						$keyword_type = XS_TAG_INCLUDECSS;
 					}
 					elseif($keyword === 'IF')
 					{
@@ -2206,15 +2599,15 @@ class Template
 					$line = '<'."?php\n\n";
 					if($use_isset)
 					{
-						$line .= '$'. $var. '_count = ( isset('. $varref. ') ) ? sizeof('. $varref. ') : 0;';
+						$line .= '$'. $var . '_count = ( isset('. $varref . ') ) ? sizeof('. $varref . ') : 0;';
 					}
 					else
 					{
-						$line .= '$'. $var. '_count = sizeof('. $varref. ');';
+						$line .= '$'. $var . '_count = sizeof('. $varref . ');';
 					}
-					$line .= "\n". 'for ($'. $var. '_i = 0; $'. $var. '_i < $'. $var. '_count; $'. $var. '_i++)';
+					$line .= "\n". 'for ($'. $var . '_i = 0; $'. $var . '_i < $'. $var . '_count; $'. $var . '_i++)';
 					$line .= "\n". '{'. "\n";
-					$line .= ' $'. $var. '_item = &'. $varref. '[$'. $var. '_i];'."\n";
+					$line .= ' $'. $var . '_item = &'. $varref . '[$'. $var . '_i];'."\n";
 					$line .= " \${$var}_item['S_ROW_COUNT'] = \${$var}_i;\n";
 					$line .= " \${$var}_item['S_NUM_ROWS'] = \${$var}_count;\n";
 					$line .= "\n?".">";
@@ -2509,6 +2902,10 @@ class Template
 			$text_blocks = preg_replace('#\{LA_([A-Z0-9\-_]+)\}#', "<?php echo ((isset(\$this->_rootref['LA_\\1'])) ? \$this->_rootref['LA_\\1'] : ((isset(\$this->_rootref['L_\\1'])) ? addslashes(\$this->_rootref['L_\\1']) : ((isset(\$mx_user->lang['\\1'])) ? addslashes(\$mx_user->lang['\\1']) : '{ \\1 }'))); ?>", $text_blocks);
 		}
 
+		// Handle remaining varrefs
+		$text_blocks = preg_replace('#\{([A-Z0-9\-_]+)\}#', "<?php echo (isset(\$this->_rootref['\\1'])) ? \$this->_rootref['\\1'] : ''; ?>", $text_blocks);
+		$text_blocks = preg_replace('#\{\$([A-Z0-9\-_]+)\}#', "<?php echo (isset(\$this->_tpldata['DEFINE']['.']['\\1'])) ? \$this->_tpldata['DEFINE']['.']['\\1'] : ''; ?>", $text_blocks);
+
 		return;
 	}
 	
@@ -2756,7 +3153,7 @@ class Template
 		else
 		{
 			preg_match('#(true|false|\.)#i', $match[5], $type);
-			//
+			// print_r($type[1]);
 			switch (@strtolower($type[1]))
 			{
 				case 'true':
@@ -2771,8 +3168,10 @@ class Template
 				break;
 			}
 		}
-
-		return (($match[1]) ? $this->generate_block_data_ref(substr($match[1], 0, -1), true, true) . '[\'' . $match[3] . '\']' : '$this->_tpldata[\'DEFINE\'][\'.\'][\'' . $match[3] . '\']') . ' = ' . $match[5] . ';';
+		
+		$tag_return = (($match[1]) ? $this->generate_block_data_ref(substr($match[1], 0, -1), true, true) . '[\'' . $match[3] . '\']' : '$this->_tpldata[\'DEFINE\'][\'.\'][\'' . $match[3] . '\']') . ' = ' . $match[5] . ';';
+		
+		return $tag_return;	
 	}
 
 	function compile_tag_undefine($tag_args)
@@ -3000,6 +3399,7 @@ class Template
 			// Top-level block.
 			// Add a new iteration to this block with the variable assignments
 			// we were given.
+			$this->_tpldata[$blockname.'.'] = isset($this->_tpldata[$blockname.'.']) ? $this->_tpldata[$blockname.'.'] : $blockname;
 			$str = &$this->_tpldata[$blockname.'.'];
 			$count = sizeof($str) - 1;
 			if($count >= 0)
@@ -3018,8 +3418,9 @@ class Template
 	{
 		// Top-level block.
 		// flush a existing block we were given.
-		$current_iteration = sizeof($this->_tpldata[$blockname . '.']) - 1;
-		unset($this->_tpldata[$blockname . '.']);
+		$this->_tpldata[$blockname.'.'] = isset($this->_tpldata[$blockname.'.']) ? $this->_tpldata[$blockname.'.'] : $blockname;
+		$current_iteration = sizeof($this->_tpldata[$blockname.'.']) - 1;
+		unset($this->_tpldata[$blockname.'.']);
 		return true;
 	}
 
@@ -3058,6 +3459,35 @@ class Template
 				return true;
 			}
 		}
+		elseif(@file_exists($phpbb_root_path . 'templates/' . $tpl . '/xs_config.cfg'))
+		{
+			$style_config = array();
+			include($phpbb_root_path . 'templates/' . $tpl . '/xs_config.cfg');
+			if(count($style_config))
+			{
+				global $board_config, $db;
+				for($i=0; $i<count($style_config); $i++)
+				{
+					$this->style_config[$style_config[$i]['var']] = $style_config[$i]['default'];
+					if($add_vars)
+					{
+						$this->vars['TPL_CFG_' . strtoupper($style_config[$i]['var'])] = $style_config[$i]['default'];
+					}
+				}
+				$str = $this->_serialize($this->style_config);
+				$config_name = 'xs_style_' . $tpl;
+				$board_config[$config_name] = $str;
+				$sql = "INSERT INTO " . CONFIG_TABLE . " (config_name, config_value) VALUES ('" . str_replace('\\\'', '\'\'', addslashes($config_name)) . "', '" . str_replace('\\\'', '\'\'', addslashes($str)) . "')";
+				$db->sql_query($sql);
+				// recache config table for cat_hierarchy 2.1.0
+				global $config;
+				if(isset($config->data) && $config->data === $board_config && isset($config->data['mod_cat_hierarchy']))
+				{
+					$config->read(true);
+				}
+				return true;
+			}
+		}		
 		return false;
 	}
 
@@ -3120,6 +3550,45 @@ class Template
 				return true;
 			}
 		}
+		elseif(@file_exists($phpbb_root_path . 'templates/' . $tpl . '/xs_config.cfg'))
+		{
+			$style_config = array();
+			include($phpbb_root_path . 'templates/' . $tpl . '/xs_config.cfg');
+			if(count($style_config))
+			{
+				global $board_config, $db;
+				for($i = 0; $i < count($style_config); $i++)
+				{
+					if(!isset($this->style_config[$style_config[$i]['var']]))
+					{
+						$this->style_config[$style_config[$i]['var']] = $style_config[$i]['default'];
+						if($add_vars)
+						{
+							$this->vars['TPL_CFG_' . strtoupper($style_config[$i]['var'])] = $style_config[$i]['default'];
+						}
+					}
+				}
+				$str = $this->_serialize($this->style_config);
+				$config_name = 'xs_style_' . $tpl;
+				if(isset($board_config[$config_name]))
+				{
+					$sql = "UPDATE " . CONFIG_TABLE . " SET config_value='" . str_replace('\\\'', '\'\'', addslashes($str)) . "' WHERE config_name='" . str_replace('\\\'', '\'\'', addslashes($config_name)) . "'";
+				}
+				else
+				{
+					$sql = "INSERT INTO " . CONFIG_TABLE . " (config_name, config_value) VALUES ('" . str_replace('\\\'', '\'\'', addslashes($config_name)) . "', '" . str_replace('\\\'', '\'\'', addslashes($str)) . "')";
+				}
+				$db->sql_query($sql);
+				$board_config[$config_name] = $str;
+				// recache config table for cat_hierarchy 2.1.0
+				global $board_config;
+				if(isset($board_config['mod_cat_hierarchy']))
+				{
+					$config->read(true);
+				}
+				return true;
+			}
+		}		
 		return false;
 	}
 
@@ -3410,7 +3879,7 @@ class Template
 		// Our phpBB tags
 		// Commented out tokens are handled separately from the main replace
 		$phpbb_tags = array(
-			/*'BEGIN',
+			'BEGIN',
 			'BEGINELSE',
 			'END',
 			'IF',
@@ -3418,7 +3887,7 @@ class Template
 			'ELSEIF',
 			'ENDIF',
 			'DEFINE',
-			'UNDEFINE',*/
+			'UNDEFINE',
 			'ENDDEFINE',
 			'INCLUDE',
 			'INCLUDEPHP',

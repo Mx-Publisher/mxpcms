@@ -165,7 +165,21 @@ class Template {
 		// load configuration
 		$this->load_config($root);
 	}
-
+	/**
+	 * Constructor. Installs XS mod on first run or updates it and sets the root dir.
+	 */
+	function init($root = '.')
+	{
+		global $mx_cache, $mx_user; 
+		
+		$this->cache = $mx_cache;
+		$this->user = $mx_user;
+		
+		// setting pointer "vars"
+		$this->vars = &$this->_tpldata['.'][0];
+		// load configuration
+		$this->load_config($root, true);
+	}
 	/**
 	 * Load mod configuration
 	 */

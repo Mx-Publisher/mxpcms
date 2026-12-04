@@ -2,8 +2,8 @@
 /**
 *
 * @package MX-Publisher Module - mx_xs
-* @version $Id: template.php,v 1.42 2024/04/10 06:13:17 orynider Exp $
-* @copyright (c) 2002-2024 [CyberAlien, OryNider] MX-Publisher Project Team
+* @version $Id: template.php,v 1.42 2014/05/16 18:02:06 orynider Exp $
+* @copyright (c) 2002-2008 [CyberAlien, OryNider] MX-Publisher Project Team
 * @license http://opensource.org/licenses/gpl-license.php GNU General Public License v2
 * @link http://mxpcms.sourceforge.net/
 *
@@ -92,7 +92,6 @@ define('ENDIF', 8);
 define('DEFINE', 9);
 define('UNDEFINE', 10);
 define('BEGINELSE', 11);
-
 //MX-Publisher Stuff
 class Template 
 {
@@ -169,7 +168,7 @@ class Template
 	// eXtreme Styles variables
 	var $xs_started = 0;
 	var $xs_version = 8; // number version. internal. do not change.
-	var $xs_versiontxt = '2.4.1-rc3'; // text version
+	var $xs_versiontxt = '2.4.1'; // text version
 
 	// These handles will be parsed if pparse() is executed.
 	// Can be used to automatically include header/footer if there is any content.
@@ -201,7 +200,7 @@ class Template
 	*
 	* @param $mx_user
 	*/
-	public function __construct($root = '.')
+	public function __construct()
 	{
 		global $mx_cache, $mx_user; 
 		
@@ -217,6 +216,21 @@ class Template
 	/**
 	 * Constructor. Installs XS mod on first run or updates it and sets the root dir.
 	 */
+	function Template($root = '.')
+	{
+		global $mx_cache, $mx_user; 
+		
+		$this->cache = $mx_cache;
+		$this->user = $mx_user;		
+		
+		// setting pointer "vars"
+		$this->vars = &$this->_tpldata['.'][0];
+		// load configuration
+		$this->load_config($root, true);
+	}
+	/**
+	 * Constructor. Installs XS mod on first run or updates it and sets the root dir.
+	 */
 	function init($root = '.')
 	{
 		global $mx_cache, $mx_user; 
@@ -229,7 +243,6 @@ class Template
 		// load configuration
 		$this->load_config($root, true);
 	}
-
 	/**
 	 * Load mod configuration
 	 */
@@ -258,18 +271,18 @@ class Template
 		$default = array(
 			'xs_auto_compile'			=> 1,
 			'xs_auto_recompile'			=> 1,
-			'xs_use_cache'					=> 1,
-			'xs_php'								=> $phpEx,
-			'xs_def_template'				=> 'subSilver',
-			'xs_check_switches'		=> 1,
+			'xs_use_cache'				=> 1,
+			'xs_php'					=> $phpEx,
+			'xs_def_template'			=> 'subSilver',
+			'xs_check_switches'			=> 1,
 			'xs_warn_includes'			=> 1,
 			'xs_add_comments'			=> 0,
-			'xs_ftp_host'						=> '',
-			'xs_ftp_login'						=> '',
-			'xs_ftp_path'						=> '',
+			'xs_ftp_host'				=> '',
+			'xs_ftp_login'				=> '',
+			'xs_ftp_path'				=> '',
 			'xs_downloads_count'		=> '0',
-			'xs_downloads_default'	=> '0',
-			'xs_shownav'					=> '1',
+			'xs_downloads_default'		=> '0',
+			'xs_shownav'				=> '1',
 			'xs_template_time'			=> '0',
 			);
 		// checking if all variables exist
@@ -349,16 +362,15 @@ class Template
 				}
 			}
 		}
-		$this->php 					= isset($board_config['xs_php']) ? $board_config['xs_php'] : ( isset($portal_config['xs_php']) ? $portal_config['xs_php'] : '' );
-		$this->tpldef 					= isset($board_config['xs_def_template']) ? $board_config['xs_def_template'] : ( isset($portal_config['xs_def_template']) ? $portal_config['xs_def_template'] : '' );
-		$this->use_cache 		= isset($board_config['xs_use_cache']) ? $board_config['xs_use_cache'] : ( isset($portal_config['xs_use_cache']) ? $portal_config['xs_use_cache'] : '' );
-		$this->auto_compile 	= isset($board_config['xs_auto_compile']) ? $board_config['xs_auto_compile'] : ( isset($portal_config['xs_auto_compile']) ? $portal_config['xs_auto_compile'] : '' );
+		$this->php = isset($board_config['xs_php']) ? $board_config['xs_php'] : ( isset($portal_config['xs_php']) ? $portal_config['xs_php'] : '' );
+		$this->tpldef = isset($board_config['xs_def_template']) ? $board_config['xs_def_template'] : ( isset($portal_config['xs_def_template']) ? $portal_config['xs_def_template'] : '' );
+		$this->use_cache = isset($board_config['xs_use_cache']) ? $board_config['xs_use_cache'] : ( isset($portal_config['xs_use_cache']) ? $portal_config['xs_use_cache'] : '' );
+		$this->auto_compile = isset($board_config['xs_auto_compile']) ? $board_config['xs_auto_compile'] : ( isset($portal_config['xs_auto_compile']) ? $portal_config['xs_auto_compile'] : '' );
 		$this->xs_check_switches = isset($board_config['xs_check_switches']) ? $board_config['xs_check_switches'] : ( isset($portal_config['xs_check_switches']) ? $portal_config['xs_check_switches'] : '' );
-		$this->cache_search 	= array('.', '\\', '/', '_tpl');
-		$this->cache_replace 	= array('_', XS_SEPARATOR, XS_SEPARATOR, '.'.$this->php);
-		$old_root 						= $this->root;
+		$this->cache_search = array('.', '\\', '/', '_tpl');
+		$this->cache_replace = array('_', XS_SEPARATOR, XS_SEPARATOR, '.'.$this->php);
+		$old_root = $this->root;
 		$this->set_rootdir($root);
-		
 		// Mighty Gorgon - Common TPL - BEGIN
 		$cfg_path = $this->tpl;
 		if ((defined('IN_PHPBB') || defined('IN_ADMIN')))
@@ -434,7 +446,6 @@ class Template
 	{
 		$this->_tpldata = array('.' => array(0 => array()));
 		$this->vars = &$this->_tpldata['.'][0];
-		//$this->_rootref = &$this->_tpldata['.'][0];		
 		$this->xs_started = 0;
 	}
 	
@@ -725,7 +736,9 @@ class Template
 			$sub_css_file = '';
 			$sub_img_file = '';
 			$sub_img_path = '';
+			//$template_path = 'templates/';
 			$template_path = $this->template_path;
+			//$template_name = substr( $this->root, strpos($this->root, $template_path) + strlen($template_path) );
 			$template_name = substr( $this->root, strpos($this->root, $this->template_path) + strlen($this->template_path) );
 			$real_root = $this->root;
 			if ( $board_config['version'] > '.0.5' )
@@ -749,6 +762,7 @@ class Template
 					if ( isset($sub_templates[$key]) )
 					{
 						// get the sub-template path
+						//$current_template_path = $template_path . $template_name . '/' . $sub_templates[$key]['dir'];
 						$current_template_path = $this->template_path . $template_name . '/' . $sub_templates[$key]['dir'];
 						$root_template_path = $real_root . '/' . $sub_templates[$key]['dir'];
 
@@ -778,6 +792,7 @@ class Template
 					if ( isset($sub_templates[$key]) )
 					{
 						// get the sub-template path
+						//$current_template_path = $template_path . $template_name . '/' . $sub_templates[$key]['dir'];
 						$current_template_path = $this->template_path . $template_name . '/' . $sub_templates[$key]['dir'];
 						$root_template_path = $real_root . '/' . $sub_templates[$key]['dir'];
 						if ( empty($sub_css_file) && isset($sub_templates[$key]['head_stylesheet']) && file_exists($root_template_path . '/' . $sub_templates[$key]['head_stylesheet']) )
@@ -805,6 +820,7 @@ class Template
 					if ( isset($sub_templates[$key]) )
 					{
 						// get the sub-template path
+						//$current_template_path = $template_path . $template_name . '/' . $sub_templates[$key]['dir'];
 						$current_template_path = $this->template_path . $template_name . '/' . $sub_templates[$key]['dir'];
 						$root_template_path = $real_root . '/' . $sub_templates[$key]['dir'];
 						if ( isset($sub_templates[$key]['imagefile']) && file_exists($root_template_path . '/' . $sub_templates[$key]['imagefile']) )
@@ -838,6 +854,7 @@ class Template
 			if ( isset($sub_templates[$key]) )
 			{
 				// get the sub-template path
+				//$current_template_path = $template_path . $template_name . '/' . $sub_templates[$key]['dir'];
 				$current_template_path = $this->template_path . $template_name . '/' . $sub_templates[$key]['dir'];
 				$root_template_path = $real_root . '/' . $sub_templates[$key]['dir'];
 				if ( isset($sub_templates[$key]['imagefile']) && file_exists($root_template_path . '/' . $sub_templates[$key]['imagefile']) )
@@ -865,6 +882,7 @@ class Template
 				$key = $sub_template_key_image;
 
 				// get the sub-template path
+				//$current_template_path = $template_path . $template_name . '/' . $sub_templates[$key]['dir'];
 				$current_template_path = $this->template_path . $template_name . '/' . $sub_templates[$key]['dir'];
 				$root_template_path = $real_root . '/' . $sub_templates[$key]['dir'];
 				if ( isset($sub_templates[$key]['imagefile']) && file_exists($root_template_path . '/' . $sub_templates[$key]['imagefile']) )
@@ -923,27 +941,31 @@ class Template
 	 */
 	function make_filename_cache($file)
 	{
-		if (ini_get('safe_mode') || strtolower(ini_get('safe_mode')) == 'on') 
+		if (!ini_get('safe_mode') || !strtolower(ini_get('safe_mode')) == 'on') 
 		{
+			$sufix = ''; 
+			
 			$sufix3 = ''; 
 			$sufix2 = ''; 
 			$sufix1 = ''; 
 		}
 		else
 		{
-			$sufix3 = '.php'; 
+			$sufix = '';
+			
+			$sufix3 = '.php'; 	 
 			$sufix2 = '.php'; 
-			$sufix1 = '.php'; 
+			$sufix1 = '.php';
 		}
 		$str = str_replace($this->cache_search, $this->cache_replace, $file);
 		if(substr($file, 0, $this->tpldir_len) !== $this->tpldir || empty($this->tpl))
 		{
-			return $this->cachedir . XS_TPL_PREFIX2 . $str . $sufix2;
+			return $this->cachedir . XS_TPL_PREFIX2 . $str . $sufix;
 		}
 		// removing not needed part
-		$file = substr($file, $this->tpldir_len, strlen($file . $sufix3)) . $sufix3;
+		$file = substr($file, $this->tpldir_len, strlen($file . $sufix)) . $sufix;
 		// creating filename
-		return $this->cachedir . XS_TPL_PREFIX . str_replace($this->cache_search, $this->cache_replace, $file) . $sufix1;
+		return $this->cachedir . XS_TPL_PREFIX . str_replace($this->cache_search, $this->cache_replace, $file) . $sufix;
 	}
 	
 	/**
@@ -1063,21 +1085,21 @@ class Template
 		{
 			return false;
 		}
+
+		foreach($filename_array as $handle => $filename)
+		{		
 		
-		foreach ($filename_array as $handle => $filename)
-		{
 			if (empty($filename))
-			{
-				
-				trigger_error("template->set_filenames: Empty filename specified for $handle", E_USER_ERROR);
-			}		
+			{				
+				print("template->set_filenames: Empty filename specified for $handle " . E_USER_ERROR);
+			}
 			
-			/** */
+			/** /
 			$this->filename[$handle] = $filename;
-			$this->files[$handle] = $this->root . '/' . $filename;
+			$this->filename[$handle] = $this->root . '/' . $filename;
 			/** */
-			$res = $this->set_filename($handle, $filename);
-			/** */
+			$this->set_filename($handle, $filename);
+			/** /
 			if ($this->inherit_root)
 			{
 				$this->files_inherit[$handle] = $this->inherit_root . '/' . $filename;
@@ -1130,7 +1152,7 @@ class Template
 				die("Template->make_filename(): Error - invalid template $filename");
 			}
 		}
-
+		
 		// creating cache filename
 		if(!empty($can_cache))
 		{
@@ -1374,6 +1396,7 @@ class Template
 		{
 			$this->execute($this->files_cache[$handle], '', $handle);
 		}
+		
 		return true;
 	}
 
@@ -1534,7 +1557,41 @@ class Template
 	* @param array $vararray A hash of variable name => value pairs
 	* @return true
 	*/
-	public function assign_block_vars($blockname, array $vararray)
+	/**
+	 * Block-level variable assignment. Adds a new block iteration with the given
+	 * variable assignments. Note that this should only be called once per block
+	 * iteration.
+	 */
+	function assign_block_vars($blockname, $vararray)
+	{
+		if (strstr($blockname, '.'))
+		{
+			// Nested block.
+			$blocks = explode('.', $blockname);
+			$blockcount = sizeof($blocks) - 1;
+
+			$str = &$this->_tpldata;
+			for($i = 0; $i < $blockcount; $i++)
+			{
+				$str = &$str[$blocks[$i].'.'];
+				$str = &$str[sizeof($str)-1];
+			}
+			// Now we add the block that we're actually assigning to.
+			// We're adding a new iteration to this block with the given
+			//	variable assignments.
+			$str[$blocks[$blockcount].'.'][] = $vararray;
+		}
+		else
+		{
+			// Top-level block.
+			// Add a new iteration to this block with the variable assignments
+			// we were given.
+			$this->_tpldata[$blockname.'.'][] = $vararray;
+		}
+		return true;
+	}
+	
+	function assign_block_vars_php8($blockname, array $vararray)
 	{
 		$this->num_rows_is_set = false;
 		if (strstr($blockname, '.'))
@@ -1555,12 +1612,10 @@ class Template
 				$block = &$block[$index];
 				
 				$str = &$str[$blocks[$i] . '.'];			
-				$str = is_array($str) ? $str[sizeof($str) - 1] : $str; 				
+				$str = (@is_array($str) 	&& (@sizeof($str) > 3))  ? $str[@sizeof($str) - 1] : $str; 
+				// $block = &$block[$blocks[$i]]; // Do not traverse the last block as it might be empty
+				$name = $blocks[$i];				
 			}
-
-			// $block = &$block[$blocks[$i]]; // Do not traverse the last block as it might be empty
-			$name = $blocks[$i];
-
 			// Assign S_ROW_COUNT and S_ROW_NUM
 			$s_row_count = isset($block[$name]) ? count($block[$name]) : 0;
 			$vararray['S_ROW_COUNT'] = $vararray['S_ROW_NUM'] = $s_row_count;
@@ -2137,7 +2192,7 @@ class Template
 		$code = str_replace('.pagination or', 'PAGINATION or', $code); 
 		$code = str_replace('.pagination', 'PAGINATION', $code);
 		$code = str_replace('.quickmod', 'QUICKMOD', $code);
-		
+
 		/** Pull out all block/statement level elements and separate plain text **/
 		preg_match_all('#<!-- INCLUDE (\{\$?[A-Z0-9\-_]+\}|[a-zA-Z0-9\_\-\+\./]+) -->#', $code, $matches);
 		$include_blocks = $matches[1];
@@ -3098,7 +3153,7 @@ class Template
 		else
 		{
 			preg_match('#(true|false|\.)#i', $match[5], $type);
-			// Aprint_r($type[1]);
+			// print_r($type[1]);
 			switch (@strtolower($type[1]))
 			{
 				case 'true':
@@ -3824,7 +3879,7 @@ class Template
 		// Our phpBB tags
 		// Commented out tokens are handled separately from the main replace
 		$phpbb_tags = array(
-			/*'BEGIN',
+			'BEGIN',
 			'BEGINELSE',
 			'END',
 			'IF',
@@ -3839,7 +3894,7 @@ class Template
 			'INCLUDEJS',
 			'INCLUDECSS',
 			'PHP',
-			'ENDPHP',*/
+			'ENDPHP',
 			'EVENT',
 		);
 
@@ -3891,23 +3946,23 @@ class Template
 
 		// Fix tokens that may have inline variables (e.g. <!-- DEFINE $TEST = '{FOO}')
 		$code = $this->strip_surrounding_quotes(array(
-			//'INCLUDE',
-			//'INCLUDEPHP',
-			//'INCLUDEJS',
-			//'INCLUDECSS',
+			'INCLUDE',
+			'INCLUDEPHP',
+			'INCLUDEJS',
+			'INCLUDECSS',
 		), $code);
 		$code = $this->fix_inline_variable_tokens(array(
-			//'DEFINE \$[a-zA-Z0-9_]+ =',
-			//'INCLUDE',
-			//'INCLUDEPHP',
-			//'INCLUDEJS',
-			//'INCLUDECSS',
+			'DEFINE \$[a-zA-Z0-9_]+ =',
+			'INCLUDE',
+			'INCLUDEPHP',
+			'INCLUDEJS',
+			'INCLUDECSS',
 		), $code);
 		$code = $this->add_surrounding_quotes(array(
-			//'INCLUDE',
-			//'INCLUDEPHP',
-			//'INCLUDEJS',
-			//'INCLUDECSS',
+			'INCLUDE',
+			'INCLUDEPHP',
+			'INCLUDEJS',
+			'INCLUDECSS',
 		), $code);
 
 		// Fix our BEGIN statements
