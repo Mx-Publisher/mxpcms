@@ -1549,6 +1549,19 @@ class mx_user extends mx_session
 			$portal_config = $mx_cache->obtain_mxbb_config();
 		}
 		
+		if (version_compare(PHP_VERSION, '5.5') < 0)
+		{
+			echo 'The PHP VERSION is smaller then 5.5 or is '.PHP_VERSION.' and comptible with mx_functions_style, use mx_functions_style_beta.php for PHP5.3+ instead.';
+		}
+		elseif (version_compare(PHP_VERSION, '7.0') < 0)
+		{
+			//echo 'The PHP VERSION is smaller then 7.0 or is '.PHP_VERSION.' and comptible with mx_functions_style, use mx_functions_style_rc.php for PHP5 instead.';
+		}
+		elseif (version_compare(PHP_VERSION, '7.0') > 0)
+		{
+			echo 'The PHP VERSION is greater then 7.0 or is '.PHP_VERSION.' and comptible with mx_functions_style_rc, use default mx_functions_style.php for PHP7+ instead.';
+		}		
+		
 		/*
 		* Build Portal style
 		*/
@@ -1860,7 +1873,7 @@ class mx_user extends mx_session
 						break;
 					}
 					
-					if (($result = $db->sql_query_limit($sql)) && ($row = $db->sql_fetchrowset($result)))
+					if (($result = $db->sql_query_limit($sql, 50)) && ($row = $db->sql_fetchrowset($result)))
 					{
 						$count = count($row);
 						

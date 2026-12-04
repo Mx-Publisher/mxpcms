@@ -1860,7 +1860,7 @@ class mx_user extends mx_session
 						break;
 					}
 					
-					if (($result = $db->sql_query_limit($sql)) && ($row = $db->sql_fetchrowset($result)))
+					if (($result = $db->sql_query_limit($sql, 10)) && ($row = $db->sql_fetchrowset($result)))
 					{
 						$count = count($row);
 						

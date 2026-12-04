@@ -1170,17 +1170,31 @@ class mx_user extends mx_session
 		
 		//Line Issued on backend	
 		//$this->data['session_logged_in'] = isset($this->data['session_logged_in']) ? $this->data['session_logged_in'] : (($this->data['user_id'] != ANONYMOUS) ? true : false);
-		
+		if ( @isset($this->data['user_lang']) )
+		{
+		    	$this->data['user_lang'] = $phpBB2->phpbb_ltrim(basename($phpBB2->phpbb_rtrim($this->decode_lang($this->data['user_lang']))), "'");
+		}
+		else
+		{
+		    	$this->data['user_lang'] = $board_config['default_lang'];
+		}	
 		//
 		// Send a proper content-language to the output in phpBB2 format i.e english
 		// Clean up and ensure we are using mxp internal (long) lang format
 		//
 		$img_lang = $board_config['phpbb_lang'] = $board_config['default_lang']; // Handy switch
 		$this->lang['default_lang'] = $phpBB2->phpbb_ltrim(basename($phpBB2->phpbb_rtrim($this->decode_lang($board_config['default_lang']))), "'");
-		$this->data['user_lang'] = $phpBB2->phpbb_ltrim(basename($phpBB2->phpbb_rtrim($this->decode_lang($this->data['user_lang']))), "'");
-		
+	
 		//Line Issued on backend		
-		//
+		if ( !isset($this->data['user_id']) )
+		{
+		    	$this->data['user_id'] = -1;
+		}
+		
+		if ( !isset($this->data['user_timezone']) )
+		{
+			$this->data['user_timezone'] = $board_config['board_timezone'];
+		}		
 		// Send a proper content-language to the output
 		/** /
 		$img_lang = $default_lang = ($this->data['user_lang']) ? $this->data['user_lang'] : $board_config['default_lang'];
@@ -1549,6 +1563,18 @@ class mx_user extends mx_session
 			$portal_config = $mx_cache->obtain_mxbb_config();
 		}
 		
+		if (version_compare(PHP_VERSION, '5.5') < 0)
+		{
+			echo 'The PHP VERSION is smaller then 5.5 or is '.PHP_VERSION.' and comptible with mx_functions_style, use mx_functions_style_beta.php for PHP5.3+ instead.';
+		}
+		elseif (version_compare(PHP_VERSION, '7.0') < 0)
+		{
+			echo 'The PHP VERSION is smaller then 7.0 or is '.PHP_VERSION.' and comptible with mx_functions_style, use mx_functions_style_rc.php for PHP5 instead.';
+		}
+		elseif (version_compare(PHP_VERSION, '7.1') < 0)
+		{
+			//echo 'The PHP VERSION is greater then 7.0 or is '.PHP_VERSION.' and comptible with mx_functions_style_rc, use default mx_functions_style.php for PHP7+ instead.';
+		}		
 		/*
 		* Build Portal style
 		*/
@@ -1858,12 +1884,11 @@ class mx_user extends mx_session
 								FROM " . MX_THEMES_TABLE . " AS mxt, " . STYLES_TABLE . " AS bbt
 								WHERE bbt.style_name = mxt.style_name";
 						break;
-					}
-					
-					if (($result = $db->sql_query_limit($sql)) && ($row = $db->sql_fetchrowset($result)))
+					}					
+					//if php version is 5 we should include rc version 
+					if ( ($result = $db->sql_query_limit($sql, 100)) && ($row = $db->sql_fetchrowset($result)) )
 					{
-						$count = count($row);
-						
+						$count = count($row);						
 						for ($i = 0; $i < $count; $i++)
 						{
 							if (strpos($row[$i]['style_name'], 'prosilver'))
