@@ -1288,7 +1288,7 @@ class mx_backend
 		// Define backend template extension
 		//
 		$tplEx = 'html';
-		
+		$portal_backend_valid_file = $mx_root_path . "config.$phpEx";
 		$portal_config = is_array($cache_config) ? $cache_config : $portal_config;
 		
 		//
